@@ -1,5 +1,5 @@
 {
-  "name": "@oliverlorenz/<REPO_NAME>",
+  "name": "@oliverlorenz/lib-todotxt-nextcloud-adapter",
   "version": "1.0.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -9,10 +9,15 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist/", "README.md", "CHANGELOG.md"],
+  "files": [
+    "dist/",
+    "README.md",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "build": "npm run clean && tsc",
     "check:all": "npm run git-hook:pre-push && npm run git-hook:pre-commit",
+    "ci:audit": "npm audit --omit=dev --audit-level=high",
     "clean": "del-cli ./dist",
     "git-hook:pre-commit": "npm test",
     "git-hook:pre-push": "npm run lint:eslint && npm run lint:prettier && npm test",
@@ -34,16 +39,24 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oliverlorenz/<REPO_NAME>.git"
+    "url": "git+https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter.git"
   },
-  "keywords": [],
+  "keywords": [
+    "todotxt",
+    "todo.txt",
+    "nextcloud",
+    "webdav",
+    "storage",
+    "adapter",
+    "hexagonal"
+  ],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/oliverlorenz/<REPO_NAME>/issues"
+    "url": "https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/issues"
   },
-  "homepage": "https://github.com/oliverlorenz/<REPO_NAME>#readme",
-  "description": "",
+  "homepage": "https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter#readme",
+  "description": "Nextcloud (WebDAV) adapter implementing the TodoTxtStorage port of @oliverlorenz/lib-todotxt.",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -51,6 +64,7 @@
     "@arethetypeswrong/cli": "^0.18.3",
     "@eslint/eslintrc": "^3.3.5",
     "@eslint/js": "^10.0.1",
+    "@oliverlorenz/lib-todotxt": "^2.0.0",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
     "@types/jest": "^30.0.0",
@@ -74,12 +88,16 @@
     "publint": "^0.3.0",
     "semantic-release": "^25.0.3",
     "ts-jest": "^29.4.11",
-    "type-fest": "^4.41.0",
     "typescript": "^6.0.3",
     "typescript-strict-plugin": "^2.4.4"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
-  "dependencies": {}
+  "peerDependencies": {
+    "@oliverlorenz/lib-todotxt": ">=2.0.0"
+  },
+  "dependencies": {
+    "@oliverlorenz/lib-nextcloud": "^2.2.1"
+  }
 }
