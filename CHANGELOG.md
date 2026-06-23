@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/compare/v1.0.0...v1.1.0) (2026-06-23)
+
+### Features
+
+* add mirror-based Nextcloud storage variant ([#13](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/issues/13)) ([7b5d3d2](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/commit/7b5d3d2da2df4d044c7bf9f62c66bdfdbb711c1c)), closes [#12](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/issues/12)
+
 ## 1.0.0 (2026-06-22)
 
 ### Features
