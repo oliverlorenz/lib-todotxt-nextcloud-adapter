@@ -1,8 +1,11 @@
+import { watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { basename, dirname } from 'node:path';
+import type { FSWatcher } from 'node:fs';
 
 import { NextcloudFileMirrorService } from '@oliverlorenz/lib-nextcloud';
 import type { NextcloudFileMirrorOptions } from '@oliverlorenz/lib-nextcloud';
-import type { TodoTxtStorage } from '@oliverlorenz/lib-todotxt';
+import type { TodoTxtChangeListener, TodoTxtStorage, Unsubscribe } from '@oliverlorenz/lib-todotxt';
 
 import type { NextcloudConnection } from '../nextcloud-storage';
 
@@ -17,6 +20,13 @@ import type { NextcloudConnection } from '../nextcloud-storage';
  *
  * Call {@link NextcloudMirrorTodoTxtStorage.start} before reading or writing,
  * and {@link NextcloudMirrorTodoTxtStorage.stop} when finished.
+ *
+ * {@link NextcloudMirrorTodoTxtStorage.onChanged} always fires for writes made
+ * through this adapter. Remote changes pulled in by the mirror are surfaced too
+ * when `watchExternalChanges` is enabled via the constructor: because the mirror
+ * writes the local file when it syncs from the server, watching that file
+ * detects edits made by other clients. Watching is opt-in because it keeps an
+ * `fs.watch` handle open while listeners are subscribed.
  */
 export class NextcloudMirrorTodoTxtStorage implements TodoTxtStorage {
   /**
@@ -26,11 +36,15 @@ export class NextcloudMirrorTodoTxtStorage implements TodoTxtStorage {
    * @param connection - Nextcloud base URL, username and app password.
    * @param localFilePath - Absolute local path of the mirrored todo.txt file;
    *   must sit under the `localPath` directory passed to {@link start}.
+   * @param watchExternalChanges - When `true`, remote changes pulled into the
+   *   local mirror are surfaced through
+   *   {@link NextcloudMirrorTodoTxtStorage.onChanged}. Defaults to `false`.
    * @returns A new adapter instance.
    */
   public static createInstance(
     connection: NextcloudConnection,
     localFilePath: string,
+    watchExternalChanges = false,
   ): NextcloudMirrorTodoTxtStorage {
     return new NextcloudMirrorTodoTxtStorage(
       NextcloudFileMirrorService.create(
@@ -39,17 +53,26 @@ export class NextcloudMirrorTodoTxtStorage implements TodoTxtStorage {
         connection.appPassword,
       ),
       localFilePath,
+      watchExternalChanges,
     );
   }
 
   /**
    * @param mirrorService - Nextcloud file mirror service doing the sync.
    * @param localFilePath - Absolute local path of the mirrored todo.txt file.
+   * @param watchExternalChanges - Enables `fs.watch`-based detection of remote
+   *   changes pulled into the local mirror.
    */
   constructor(
     private readonly mirrorService: NextcloudFileMirrorService,
     private readonly localFilePath: string,
+    private readonly watchExternalChanges: boolean = false,
   ) {}
+
+  private readonly listeners = new Set<TodoTxtChangeListener>();
+  private watcher?: FSWatcher;
+  private hasEmitted = false;
+  private lastEmitted: string | undefined;
 
   /**
    * Starts mirroring the configured directory pair and performs the initial
@@ -81,6 +104,63 @@ export class NextcloudMirrorTodoTxtStorage implements TodoTxtStorage {
   /** @inheritDoc */
   public async write(content: string): Promise<void> {
     await this.mirrorService.writeFile(this.localFilePath, content);
+    this.emit(content);
+  }
+
+  /** @inheritDoc */
+  public onChanged(listener: TodoTxtChangeListener): Unsubscribe {
+    this.listeners.add(listener);
+    if (this.watchExternalChanges) {
+      this.startWatching();
+    }
+    return (): void => {
+      this.listeners.delete(listener);
+      if (this.listeners.size === 0) {
+        this.stopWatching();
+      }
+    };
+  }
+
+  private emit(content: string | undefined): void {
+    this.hasEmitted = true;
+    this.lastEmitted = content;
+    for (const listener of this.listeners) {
+      listener(content);
+    }
+  }
+
+  private startWatching(): void {
+    if (this.watcher !== undefined) {
+      return;
+    }
+    const fileName = basename(this.localFilePath);
+    this.watcher = watch(dirname(this.localFilePath), (_eventType, changedName) => {
+      if (changedName !== null && changedName !== fileName) {
+        return;
+      }
+      void this.emitExternalChange();
+    });
+  }
+
+  private stopWatching(): void {
+    if (this.watcher === undefined) {
+      return;
+    }
+    this.watcher.close();
+    this.watcher = undefined;
+  }
+
+  private async emitExternalChange(): Promise<void> {
+    let content: string | undefined;
+    try {
+      content = await this.read();
+    } catch {
+      return;
+    }
+    if (this.hasEmitted && content === this.lastEmitted) {
+      return;
+    }
+    this.emit(content);
   }
 
   private isFileNotFound(error: unknown): boolean {
