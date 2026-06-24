@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/compare/v1.1.0...v1.2.0) (2026-06-24)
+
+### Features
+
+* add onChanged to both Nextcloud storage adapters ([#15](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/issues/15)) ([a87578d](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/commit/a87578dbb549a5331fdce733b297a699607a1678)), closes [#14](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/issues/14)
+
 ## [1.1.0](https://github.com/oliverlorenz/lib-todotxt-nextcloud-adapter/compare/v1.0.0...v1.1.0) (2026-06-23)
 
 ### Features
