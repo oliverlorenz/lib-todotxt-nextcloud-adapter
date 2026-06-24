@@ -102,6 +102,43 @@ For the mirror variant, `read()` returns the local file's UTF-8 content (or
 `undefined` while it does not exist yet) and `write(content)` writes locally and
 uploads through the mirror.
 
+### Reacting to changes
+
+Both adapters implement `onChanged(listener)`, which notifies you when the
+document changes and returns an `Unsubscribe` function. Writes through the
+adapter always notify.
+
+- **`NextcloudTodoTxtStorage` (direct):** fires only for writes made through the
+  adapter. Remote edits by other clients are not observed — call `read()` again
+  to pick them up.
+- **`NextcloudMirrorTodoTxtStorage` (mirror):** additionally surfaces remote
+  changes pulled into the local mirror, but only when watching is enabled via
+  the third constructor argument (`watchExternalChanges`, default `false`). When
+  enabled, the adapter watches the local mirror file with `fs.watch`; the watcher
+  starts on the first subscription and is closed when the last listener
+  unsubscribes. A deletion is reported as `undefined`, and the adapter's own
+  writes are not double-reported. Enable it with:
+
+  ```ts
+  import type { TodoTxtChangeListener } from '@oliverlorenz/lib-todotxt';
+
+  // third argument enables watching the mirrored file for remote changes
+  const storage = NextcloudMirrorTodoTxtStorage.createInstance(
+    { baseUrl: 'https://cloud.example.com', username: 'alice', appPassword: 'app-pw' },
+    '/var/todo/todo.txt',
+    true,
+  );
+  await storage.start({ remotePath: 'Documents', localPath: '/var/todo' });
+
+  const listener: TodoTxtChangeListener = (content) => {
+    // content is the new file content, or undefined if it was removed
+    console.log('todo.txt changed:', content);
+  };
+  const unsubscribe = storage.onChanged(listener);
+  ```
+
+  Enable watching after `start()`, so the mirrored directory already exists.
+
 ### Behaviour (direct adapter)
 
 - `read()` downloads the remote file and returns its content as a UTF-8 string,

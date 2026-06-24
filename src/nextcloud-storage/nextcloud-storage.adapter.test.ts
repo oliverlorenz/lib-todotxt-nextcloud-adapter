@@ -68,6 +68,52 @@ describe('NextcloudTodoTxtStorage', () => {
     });
   });
 
+  describe('onChanged', () => {
+    it('notifies a subscribed listener with the content after a successful write', async () => {
+      mockNextcloudFileService.upload.mockResolvedValue(true);
+      const listener = jest.fn();
+      storage.onChanged(listener);
+
+      await storage.write('Pay bills');
+
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener).toHaveBeenCalledWith('Pay bills');
+    });
+
+    it('notifies all subscribed listeners on write', async () => {
+      mockNextcloudFileService.upload.mockResolvedValue(true);
+      const first = jest.fn();
+      const second = jest.fn();
+      storage.onChanged(first);
+      storage.onChanged(second);
+
+      await storage.write('Pay bills');
+
+      expect(first).toHaveBeenCalledWith('Pay bills');
+      expect(second).toHaveBeenCalledWith('Pay bills');
+    });
+
+    it('stops notifying a listener after it unsubscribes', async () => {
+      mockNextcloudFileService.upload.mockResolvedValue(true);
+      const listener = jest.fn();
+      const unsubscribe = storage.onChanged(listener);
+
+      unsubscribe();
+      await storage.write('Pay bills');
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('does not notify when the write fails', async () => {
+      mockNextcloudFileService.upload.mockResolvedValue(false);
+      const listener = jest.fn();
+      storage.onChanged(listener);
+
+      await expect(storage.write('Pay bills')).rejects.toThrow('Failed to write');
+      expect(listener).not.toHaveBeenCalled();
+    });
+  });
+
   describe('createInstance', () => {
     it('builds the file service from the connection and returns an adapter', () => {
       jest.mocked(NextcloudFileService.create).mockReturnValue(mockNextcloudFileService);

@@ -1,5 +1,5 @@
 import { NextcloudFileService } from '@oliverlorenz/lib-nextcloud';
-import type { TodoTxtStorage } from '@oliverlorenz/lib-todotxt';
+import type { TodoTxtChangeListener, TodoTxtStorage, Unsubscribe } from '@oliverlorenz/lib-todotxt';
 
 import type { NextcloudConnection } from './nextcloud-storage.types';
 
@@ -42,6 +42,8 @@ export class NextcloudTodoTxtStorage implements TodoTxtStorage {
     private readonly filePath: string,
   ) {}
 
+  private readonly listeners = new Set<TodoTxtChangeListener>();
+
   /** @inheritDoc */
   public async read(): Promise<string | undefined> {
     try {
@@ -60,6 +62,26 @@ export class NextcloudTodoTxtStorage implements TodoTxtStorage {
     const uploaded = await this.fileService.upload(this.filePath, Buffer.from(content, 'utf8'));
     if (!uploaded) {
       throw new Error(`Failed to write todo.txt to Nextcloud at "${this.filePath}"`);
+    }
+    this.emit(content);
+  }
+
+  /**
+   * @inheritDoc
+   * @remarks
+   * Fires only for writes made through this adapter. Remote changes by other
+   * clients are not observed; read the document again to pick them up.
+   */
+  public onChanged(listener: TodoTxtChangeListener): Unsubscribe {
+    this.listeners.add(listener);
+    return (): void => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private emit(content: string | undefined): void {
+    for (const listener of this.listeners) {
+      listener(content);
     }
   }
 
